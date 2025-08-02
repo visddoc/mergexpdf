@@ -1,0 +1,34 @@
+{
+  "name": "mergexpdf",
+  "version": "1.0.0",
+  "description": "A Simple Desktop, Web, API Method To Merger PDF Free And Opensource",
+  "main": "bin/mergepdf.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/visddoc/mergexpdf.git"
+  },
+  "keywords": [
+    "cli",
+    "pdf",
+    "mergepdf",
+    "desktop",
+    "api",
+    "free",
+    "opensource",
+    "pdftools",
+    "office",
+    "merge-pdf"
+  ],
+  "author": "nzingxv2",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/visddoc/mergexpdf/issues"
+  },
+  "homepage": "https://github.com/visddoc/mergexpdf#readme"
+}
