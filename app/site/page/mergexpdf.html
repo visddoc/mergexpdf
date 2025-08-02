@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Merger Offline</title>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://unpkg.com/downloadjs@1.4.7"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.worker.min.js';
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/downloadjs/1.4.8/download.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #4a6fa5;
+            --primary-dark: #3a5a8a;
+            --secondary: #f5f7fa;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #17a2b8;
+            --light: #f8f9fa;
+            --dark: #343a40;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            color: #333;
+            line-height: 1.6;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            min-height: 95vh;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--secondary);
+        }
+
+        .header h1 {
+            color: var(--primary);
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: var(--primary);
+            color: white;
+            padding: 12px 15px;
+            font-weight: bold;
+        }
+
+        .card-body {
+            padding: 15px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 8px 15px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--success);
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: #212529;
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .drop-zone {
+            border: 2px dashed #ccc;
+            border-radius: 5px;
+            padding: 25px;
+            text-align: center;
+            margin: 15px 0;
+            transition: all 0.3s;
+            background: #f8f9fa;
+            cursor: pointer;
+        }
+
+        .drop-zone.active {
+            border-color: var(--primary);
+            background: rgba(74, 111, 165, 0.1);
+        }
+
+        .drop-zone:hover {
+            border-color: var(--primary);
+        }
+
+        .file-list {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .file-list th {
+            background: #f1f5f9;
+            padding: 10px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .file-list td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .file-list tr:hover {
+            background: #f8fafc;
+        }
+
+        .preview-container {
+            text-align: center;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+
+        .preview-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .preview-canvas {
+            background: #e9ecef;
+            border-radius: 4px;
+            margin: 0 auto;
+            display: block;
+            max-height: 150px;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .output-section {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            align-items: center;
+        }
+
+        .output-section input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .merge-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .status-bar {
+            background: #e9ecef;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            display: block;
+            color: #ced4da;
+        }
+
+        .progress-container {
+            height: 5px;
+            background: #e9ecef;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .btn-group,
+            .control-buttons,
+            .action-buttons {
+                flex-wrap: wrap;
+            }
+
+            .file-list {
+                font-size: 14px;
+            }
+
+            .output-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>PDF Merger Offline</h1>
+            <p>Gabungkan file PDF langsung di browser Anda</p>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Tambah File PDF</div>
+            <div class="card-body">
+                <div class="btn-group">
+                    <button id="selectFilesBtn" class="btn">Pilih File PDF</button>
+                    <button id="addFolderBtn" class="btn">Tambah Folder</button>
+                </div>
+
+                <div id="dropZone" class="drop-zone">
+                    <p>Seret dan lepas file PDF di sini</p>
+                    <p><small>atau klik untuk memilih file</small></p>
+                </div>
+
+                <input type="file" id="fileInput" multiple accept=".pdf" style="display: none;">
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Daftar File</div>
+            <div class="card-body">
+                <div id="fileListContainer">
+                    <table class="file-list">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">No</th>
+                                <th>Nama File</th>
+                                <th style="width: 100px;">Halaman</th>
+                                <th style="width: 100px;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fileListBody">
+                            <!-- File list will be populated here -->
+                        </tbody>
+                    </table>
+
+                    <div id="emptyListMessage" class="empty-state">
+                        <i>📁</i>
+                        <p>Belum ada file PDF ditambahkan</p>
+                    </div>
+                </div>
+
+                <div class="control-buttons">
+                    <button id="moveUpBtn" class="btn">Naikkan</button>
+                    <button id="moveDownBtn" class="btn">Turunkan</button>
+                    <button id="removeSelectedBtn" class="btn btn-danger">Hapus Terpilih</button>
+                    <button id="clearAllBtn" class="btn btn-danger">Hapus Semua</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Pratinjau</div>
+            <div class="card-body">
+                <div class="preview-container">
+                    <div class="preview-title" id="previewTitle">Pilih file untuk melihat pratinjau</div>
+                    <canvas id="previewCanvas" class="preview-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Pengaturan Output</div>
+            <div class="card-body">
+                <div class="output-section">
+                    <label for="outputFilename">File Output:</label>
+                    <input type="text" id="outputFilename" value="merged.pdf">
+                    <button id="browseBtn" class="btn">Pilih Lokasi</button>
+                </div>
+
+                <button id="mergeBtn" class="btn btn-success merge-btn">Gabungkan PDF</button>
+
+                <div class="progress-container">
+                    <div id="progressBar" class="progress-bar"></div>
+                </div>
+
+                <div id="actionButtons" class="action-buttons" style="display: none;">
+                    <button id="openPdfBtn" class="btn">Buka PDF</button>
+                    <button id="openFolderBtn" class="btn">Buka Folder</button>
+                    <button id="mergeAgainBtn" class="btn">Gabungkan Lagi</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            Status: <span id="statusText">Siap</span>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        const state = {
+            pdfFiles: [],
+            currentPage: 1,
+            selectedFile: null,
+            mergedPdfUrl: null
+        };
+
+        // DOM elements
+        const elements = {
+            fileInput: document.getElementById('fileInput'),
+            selectFilesBtn: document.getElementById('selectFilesBtn'),
+            addFolderBtn: document.getElementById('addFolderBtn'),
+            dropZone: document.getElementById('dropZone'),
+            fileListBody: document.getElementById('fileListBody'),
+            emptyListMessage: document.getElementById('emptyListMessage'),
+            moveUpBtn: document.getElementById('moveUpBtn'),
+            moveDownBtn: document.getElementById('moveDownBtn'),
+            removeSelectedBtn: document.getElementById('removeSelectedBtn'),
+            clearAllBtn: document.getElementById('clearAllBtn'),
+            previewTitle: document.getElementById('previewTitle'),
+            previewCanvas: document.getElementById('previewCanvas'),
+            outputFilename: document.getElementById('outputFilename'),
+            browseBtn: document.getElementById('browseBtn'),
+            mergeBtn: document.getElementById('mergeBtn'),
+            statusText: document.getElementById('statusText'),
+            actionButtons: document.getElementById('actionButtons'),
+            openPdfBtn: document.getElementById('openPdfBtn'),
+            openFolderBtn: document.getElementById('openFolderBtn'),
+            mergeAgainBtn: document.getElementById('mergeAgainBtn'),
+            progressBar: document.getElementById('progressBar')
+        };
+
+        // Initialize application
+        function init() {
+            setupEventListeners();
+            updateFileList();
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // File selection
+            elements.selectFilesBtn.addEventListener('click', () => elements.fileInput.click());
+            elements.addFolderBtn.addEventListener('click', addFolder);
+            elements.fileInput.addEventListener('change', handleFileSelection);
+
+            // Drag and drop
+            elements.dropZone.addEventListener('dragover', handleDragOver);
+            elements.dropZone.addEventListener('dragleave', handleDragLeave);
+            elements.dropZone.addEventListener('drop', handleDrop);
+            elements.dropZone.addEventListener('click', () => elements.fileInput.click());
+
+            // File list actions
+            elements.moveUpBtn.addEventListener('click', () => moveFile(-1));
+            elements.moveDownBtn.addEventListener('click', () => moveFile(1));
+            elements.removeSelectedBtn.addEventListener('click', removeSelectedFile);
+            elements.clearAllBtn.addEventListener('click', clearAllFiles);
+
+            // Merge actions
+            elements.browseBtn.addEventListener('click', setOutputFilename);
+            elements.mergeBtn.addEventListener('click', mergePdfs);
+
+            // Action buttons
+            elements.openPdfBtn.addEventListener('click', openPdf);
+            elements.openFolderBtn.addEventListener('click', openFolder);
+            elements.mergeAgainBtn.addEventListener('click', resetForNextMerge);
+        }
+
+        // Handle file selection
+        function handleFileSelection(e) {
+            const files = Array.from(e.target.files).filter(file =>
+                file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+            );
+
+            if (files.length > 0) {
+                addPdfFiles(files);
+                elements.fileInput.value = ''; // Reset input
+            }
+        }
+
+        // Add folder (simulate by allowing multiple file selection)
+        function addFolder() {
+            elements.fileInput.setAttribute('webkitdirectory', true);
+            elements.fileInput.setAttribute('directory', true);
+            elements.fileInput.setAttribute('multiple', true);
+            elements.fileInput.click();
+
+            // Reset attributes after click
+            setTimeout(() => {
+                elements.fileInput.removeAttribute('webkitdirectory');
+                elements.fileInput.removeAttribute('directory');
+            }, 100);
+        }
+
+        // Handle drag over event
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            elements.dropZone.classList.add('active');
+        }
+
+        // Handle drag leave event
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            elements.dropZone.classList.remove('active');
+        }
+
+        // Handle drop event
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            elements.dropZone.classList.remove('active');
+
+            const files = Array.from(e.dataTransfer.files).filter(file =>
+                file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+            );
+
+            if (files.length > 0) {
+                addPdfFiles(files);
+            }
+        }
+
+        // Add PDF files to the list
+        async function addPdfFiles(files) {
+            elements.statusText.textContent = `Memproses ${files.length} file...`;
+
+            for (const file of files) {
+                // Check if file is already added
+                if (state.pdfFiles.some(f => f.name === file.name && f.size === file.size)) {
+                    continue;
+                }
+
+                try {
+                    // Get page count
+                    const pageCount = await getPdfPageCount(file);
+
+                    // Add to state
+                    state.pdfFiles.push({
+                        file,
+                        name: file.name,
+                        pageCount,
+                        thumbnail: null
+                    });
+
+                    // Generate thumbnail
+                    generateThumbnail(file, state.pdfFiles.length - 1);
+                } catch (error) {
+                    console.error(`Error processing ${file.name}:`, error);
+                    alert(`Tidak dapat memproses ${file.name}: ${error.message}`);
+                }
+            }
+
+            updateFileList();
+            elements.statusText.textContent = `Ditambahkan ${files.length} file. Total: ${state.pdfFiles.length}`;
+        }
+
+        // Get PDF page count
+        async function getPdfPageCount(file) {
+            return new Promise((resolve, reject) => {
+                const fileReader = new FileReader();
+
+                fileReader.onload = function () {
+                    const typedArray = new Uint8Array(this.result);
+
+                    // Initialize PDF.js
+                    pdfjsLib.getDocument(typedArray).promise.then(pdf => {
+                        resolve(pdf.numPages);
+                    }).catch(reject);
+                };
+
+                fileReader.onerror = reject;
+                fileReader.readAsArrayBuffer(file);
+            });
+        }
+
+        // Generate PDF thumbnail
+        async function generateThumbnail(file, index) {
+            try {
+                const fileReader = new FileReader();
+
+                fileReader.onload = async function () {
+                    const typedArray = new Uint8Array(this.result);
+
+                    // Get PDF document
+                    const pdf = await pdfjsLib.getDocument(typedArray).promise;
+
+                    // Get first page
+                    const page = await pdf.getPage(1);
+
+                    // Set viewport
+                    const viewport = page.getViewport({ scale: 0.5 });
+
+                    // Prepare canvas
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+
+                    // Render page to canvas
+                    const renderContext = {
+                        canvasContext: context,
+                        viewport: viewport
+                    };
+
+                    await page.render(renderContext).promise;
+
+                    // Store thumbnail as data URL
+                    state.pdfFiles[index].thumbnail = canvas.toDataURL();
+
+                    // Update preview if this is the selected file
+                    if (state.selectedFile === index) {
+                        showPreview(index);
+                    }
+
+                    // Update file list to show thumbnail
+                    updateFileList();
+                };
+
+                fileReader.readAsArrayBuffer(file);
+            } catch (error) {
+                console.error(`Error generating thumbnail for ${file.name}:`, error);
+            }
+        }
+
+        // Update file list UI
+        function updateFileList() {
+            elements.fileListBody.innerHTML = '';
+
+            if (state.pdfFiles.length === 0) {
+                elements.emptyListMessage.style.display = 'block';
+                elements.previewTitle.textContent = 'Pilih file untuk melihat pratinjau';
+                elements.previewCanvas.style.display = 'none';
+                return;
+            }
+
+            elements.emptyListMessage.style.display = 'none';
+
+            state.pdfFiles.forEach((pdf, index) => {
+                const row = document.createElement('tr');
+                row.dataset.index = index;
+                row.addEventListener('click', () => {
+                    // Remove selection from other rows
+                    document.querySelectorAll('#fileListBody tr').forEach(r => {
+                        r.classList.remove('selected');
+                    });
+
+                    // Add selection to clicked row
+                    row.classList.add('selected');
+                    state.selectedFile = index;
+                    showPreview(index);
+                });
+
+                // Highlight selected row
+                if (index === state.selectedFile) {
+                    row.classList.add('selected');
+                }
+
+                // Create cells
+                const orderCell = document.createElement('td');
+                orderCell.textContent = index + 1;
+
+                const nameCell = document.createElement('td');
+                nameCell.textContent = pdf.name;
+
+                const pagesCell = document.createElement('td');
+                pagesCell.textContent = pdf.pageCount;
+                pagesCell.style.textAlign = 'center';
+
+                const actionCell = document.createElement('td');
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'btn btn-danger';
+                removeBtn.innerHTML = '&times;';
+                removeBtn.title = 'Hapus file';
+                removeBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeFile(index);
+                });
+                actionCell.appendChild(removeBtn);
+                actionCell.style.textAlign = 'center';
+
+                // Append cells to row
+                row.appendChild(orderCell);
+                row.appendChild(nameCell);
+                row.appendChild(pagesCell);
+                row.appendChild(actionCell);
+
+                // Append row to table
+                elements.fileListBody.appendChild(row);
+            });
+        }
+
+        // Show preview of selected file
+        function showPreview(index) {
+            const pdf = state.pdfFiles[index];
+            elements.previewTitle.textContent = `Pratinjau: ${pdf.name}`;
+
+            if (pdf.thumbnail) {
+                const img = new Image();
+                img.src = pdf.thumbnail;
+                img.onload = () => {
+                    const ctx = elements.previewCanvas.getContext('2d');
+                    elements.previewCanvas.width = img.width;
+                    elements.previewCanvas.height = img.height;
+                    ctx.clearRect(0, 0, elements.previewCanvas.width, elements.previewCanvas.height);
+                    ctx.drawImage(img, 0, 0);
+                    elements.previewCanvas.style.display = 'block';
+                };
+            } else {
+                elements.previewCanvas.style.display = 'none';
+            }
+        }
+
+        // Move file in the list
+        function moveFile(direction) {
+            if (state.selectedFile === null || state.pdfFiles.length < 2) return;
+
+            const newIndex = state.selectedFile + direction;
+
+            if (newIndex >= 0 && newIndex < state.pdfFiles.length) {
+                // Swap files
+                [state.pdfFiles[state.selectedFile], state.pdfFiles[newIndex]] =
+                    [state.pdfFiles[newIndex], state.pdfFiles[state.selectedFile]];
+
+                // Update selection
+                state.selectedFile = newIndex;
+
+                // Refresh UI
+                updateFileList();
+            }
+        }
+
+        // Remove selected file
+        function removeSelectedFile() {
+            if (state.selectedFile !== null) {
+                removeFile(state.selectedFile);
+            }
+        }
+
+        // Remove file by index
+        function removeFile(index) {
+            state.pdfFiles.splice(index, 1);
+
+            if (state.selectedFile === index) {
+                state.selectedFile = null;
+            } else if (state.selectedFile > index) {
+                state.selectedFile--;
+            }
+
+            updateFileList();
+            elements.statusText.textContent = `Dihapus 1 file. Total: ${state.pdfFiles.length}`;
+        }
+
+        // Clear all files
+        function clearAllFiles() {
+            if (state.pdfFiles.length === 0) return;
+
+            if (!confirm('Apakah Anda yakin ingin menghapus semua file?')) return;
+
+            state.pdfFiles = [];
+            state.selectedFile = null;
+            updateFileList();
+            elements.statusText.textContent = 'Semua file telah dihapus';
+        }
+
+        // Set output filename
+        function setOutputFilename() {
+            const filename = prompt('Masukkan nama file output:', elements.outputFilename.value);
+            if (filename) {
+                elements.outputFilename.value = filename.endsWith('.pdf') ? filename : filename + '.pdf';
+            }
+        }
+
+        // Merge PDFs
+        async function mergePdfs() {
+            if (state.pdfFiles.length === 0) {
+                alert('Tidak ada file PDF untuk digabungkan!');
+                return;
+            }
+
+            const outputFilename = elements.outputFilename.value;
+            if (!outputFilename) {
+                alert('Silakan tentukan nama file output!');
+                return;
+            }
+
+            // Hide action buttons
+            elements.actionButtons.style.display = 'none';
+
+            // Update UI
+            elements.statusText.textContent = 'Menggabungkan PDF...';
+            elements.mergeBtn.disabled = true;
+            elements.progressBar.style.width = '0%';
+
+            try {
+                const mergedPdf = await PDFLib.PDFDocument.create();
+
+                for (let i = 0; i < state.pdfFiles.length; i++) {
+                    const pdfFile = state.pdfFiles[i];
+
+                    // Update progress
+                    elements.statusText.textContent = `Memproses file ${i + 1}/${state.pdfFiles.length}: ${pdfFile.name}`;
+                    elements.progressBar.style.width = `${(i / state.pdfFiles.length) * 100}%`;
+
+                    // Load the PDF bytes
+                    const fileReader = new FileReader();
+
+                    const pdfBytes = await new Promise((resolve) => {
+                        fileReader.onload = () => resolve(new Uint8Array(fileReader.result));
+                        fileReader.readAsArrayBuffer(pdfFile.file);
+                    });
+
+                    // Load PDF document
+                    const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
+
+                    // Copy pages
+                    const pages = await mergedPdf.copyPages(pdfDoc, pdfDoc.getPageIndices());
+                    pages.forEach(page => mergedPdf.addPage(page));
+                }
+
+                // Save merged PDF
+                const mergedPdfBytes = await mergedPdf.save();
+                const blob = new Blob([mergedPdfBytes], { type: 'application/pdf' });
+
+                // Create URL for download
+                state.mergedPdfUrl = URL.createObjectURL(blob);
+
+                // Download the file
+                downloadjs(blob, outputFilename, 'application/pdf');
+
+                // Update UI
+                elements.statusText.textContent = `Berhasil digabungkan: ${outputFilename}`;
+                elements.progressBar.style.width = '100%';
+
+                // Show success message and action buttons
+                setTimeout(() => {
+                    elements.actionButtons.style.display = 'flex';
+                }, 500);
+
+            } catch (error) {
+                console.error('Error merging PDFs:', error);
+                elements.statusText.textContent = `Gagal menggabungkan: ${error.message}`;
+                alert(`Gagal menggabungkan PDF: ${error.message}`);
+            } finally {
+                elements.mergeBtn.disabled = false;
+            }
+        }
+
+        // Open merged PDF
+        function openPdf() {
+            if (state.mergedPdfUrl) {
+                window.open(state.mergedPdfUrl, '_blank');
+            }
+        }
+
+        // Open folder (simulated in browser)
+        function openFolder() {
+            alert('Di lingkungan browser, file telah diunduh ke folder unduhan default Anda.');
+        }
+
+        // Reset for next merge
+        function resetForNextMerge() {
+            state.pdfFiles = [];
+            state.selectedFile = null;
+            state.mergedPdfUrl = null;
+
+            updateFileList();
+            elements.outputFilename.value = 'merged.pdf';
+            elements.actionButtons.style.display = 'none';
+            elements.progressBar.style.width = '0%';
+            elements.statusText.textContent = 'Siap untuk penggabungan berikutnya';
+        }
+
+        // Initialize when page loads
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>
